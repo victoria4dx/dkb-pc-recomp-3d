@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright (c) 2026 Three-Dola; RenHDrum v0.7.0 (6ca1568), see LICENSE-MIT, LICENSE-APACHE and NOTICE in this folder
-/* renhdrum_recomp_bridge.h - Generic RenHDrum 0.6.0 bridge for static recompilations
+// Copyright (c) 2026 Three-Dola; RenHDrum v0.8.1 plus the Flydigi Apex 5 support of its fork victoria4dx/RenHDrum
+// (8d55469), see LICENSE-MIT, LICENSE-APACHE and NOTICE in this folder
+/* renhdrum_recomp_bridge.h - Generic RenHDrum 0.8.0 bridge for static recompilations
    Supports Pro Controller (USB & BT), Switch 2 Pro Controller (USB, experimental),
-   DualSense / Edge (USB HD Haptics + BT 0x36 Opus), Xbox One S (4 motors + Direct mode),
-   and Steam Controller 2026 grips (experimental).
+   DualSense / Edge (USB HD Haptics + BT 0x36 Opus), Xbox One S (4 motors, trigger motors playing situation
+   accents, + Direct mode), two-motor pads (Xbox 360, trigger-less Xbox pads, DualShock 4: the core folds the
+   triggers into the grips), Flydigi Apex 5 (2 motors + force triggers, experimental), synthesized effects (rh_fx_*, off by default), and Steam Controller 2026 grips
+   (experimental).
    MIT OR Apache-2.0 / GPL-3.0 compatibility */
 #pragma once
 #include <stddef.h>
@@ -19,11 +22,13 @@ int rh_load(void);
 void rh_attach(void *pad);
 int rh_detach(void *pad);
 int rh_vibration(int side, float al, float fl, float ah, float fh);
+int rh_vibration_for(void *pad, int side, float al, float fl, float ah, float fh);
 void rh_permit(int on);
 void rh_cleanup(void);
 void rh_shutdown(void);
 int rh_is_active(void *pad);
 int rh_pad_claimed(int i);
+int rh_pad_is_claimed(void *pad);
 void rh_set_enabled(int on);
 /* DualSense controller speaker level in percent (0..100, 0 = muted) without disabling voice-coil haptics or adaptive triggers. */
 void rh_set_speaker_volume(int percent);
@@ -31,7 +36,20 @@ void rh_set_switch_gen(int gen);
 const char *rh_status_line(void);
 int rh_ds_render_frames(float *out, int frames);
 
-/* Fallback trigger preset IDs when compiling against an older host/renhdrum.h (v0.5.0). */
+/* Synthesized effects (renhdrum_fx_*, core 0.8.0+). Off by default: rh_vibration then pushes the game's rumble
+   straight to the controller as before. On (and the core has the fx functions): the game's rumble is mixed with
+   effects every 5 ms. rh_fx_play / rh_fx_loop send to every live effect block (front = 0); the return is how many
+   accepted. rh_fx_gate: 1 = allowed (cooldown starts), 0 = cooling down or no effect block. All may be called from
+   any thread; they take only the bridge's innermost fx lock. flags: RENHDRUM_FX_STATE_*, report every frame. */
+void rh_fx_enable(int on);
+int rh_fx_play(uint32_t kind, float strength, float pan);
+int rh_fx_loop(uint32_t loop_kind, float level, float pan);
+void rh_fx_state(uint32_t flags);
+int rh_fx_gate(uint32_t key, uint32_t cooldown_ms);
+/* 1 when effects are on and a connected controller receives them (Steam grips, Xbox Direct and DualSense Standard do not). */
+int rh_fx_active_for_current(void);
+
+/* Fallback trigger preset IDs when compiling against an older host/renhdrum.h (before 0.6.0). */
 #ifndef RENHDRUM_TRIG_OFF
 #define RENHDRUM_TRIG_OFF          0  /* Forced release: smooth free trigger */
 #define RENHDRUM_TRIG_TENSION      1  /* Progressive pull: bow, slingshot, charge (caps after 10 s) */
@@ -45,7 +63,7 @@ int rh_ds_render_frames(float *out, int frames);
 #define RENHDRUM_TRIG_WHEELSPIN    9  /* Wheelspin / drift vibration (stops after 5 s) */
 #define RENHDRUM_TRIG_THROTTLE     10 /* Throttle pedal: light continuous curve (capped at strength 4) */
 #define RENHDRUM_TRIG_HEAVY_LOAD   11 /* Heavy load: carrying weight / raised shield (caps after 12 s) */
-#define RENHDRUM_TRIG_IMPACT_PULSE 12 /* One-shot 100 ms impact pulse overlay (>= 80 ms gap) */
+#define RENHDRUM_TRIG_IMPACT_PULSE 12 /* One-shot 150 ms impact pulse overlay (>= 80 ms gap) */
 #define RENHDRUM_TRIG_ENGINE_ROUGH 13 /* Engine / rough surface vibration (caps after 10 s) */
 #define RENHDRUM_TRIG_KNOCK        14 /* One-shot 50 ms feedback push-back (shield block) */
 typedef struct RenHdcTriggerPreset RenHdcTriggerPreset;
@@ -56,7 +74,7 @@ typedef struct RenHdcTriggerPreset RenHdcTriggerPreset;
    trigger director stops sending on that side until rh_trigger_preset(side, RENHDRUM_TRIG_OFF, 0.0f)
    is called. */
 void rh_trigger_preset(int side, uint8_t id, float level);
-int rh_hd_triggers_on(void); /* 1 = DualSense HD Triggers on (core keys dualsense_haptics, dualsense_hd_haptics, dualsense_hd_triggers); game-state trigger layers check it before rh_trigger_preset */
+int rh_hd_triggers_on(void); /* 1 = HD Triggers on, DualSense and Flydigi Apex 5 (core keys dualsense_haptics, dualsense_hd_haptics, dualsense_hd_triggers); game-state trigger layers check it before rh_trigger_preset */
 /* The game's last rumble amplitude 0..1 (the larger of both sides' al / ah), 0 when the last sample is older than 60 ms. */
 float rh_game_rumble_amp(void);
 

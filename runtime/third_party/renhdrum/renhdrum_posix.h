@@ -13,6 +13,7 @@
 #include <sched.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <strings.h>
 #include <time.h>
 
 typedef int32_t LONG;
@@ -23,6 +24,7 @@ typedef int BOOL;
 typedef void *HMODULE;
 typedef void *FARPROC;
 typedef union { int64_t QuadPart; } LARGE_INTEGER;
+typedef struct { uint32_t Data1; uint16_t Data2, Data3; uint8_t Data4[8]; } GUID;
 
 #define WINAPI
 #define MAX_PATH PATH_MAX
@@ -32,6 +34,7 @@ typedef union { int64_t QuadPart; } LARGE_INTEGER;
 #define WAIT_FAILED 0xFFFFFFFFu
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x2u
 #define TIMER_ALL_ACCESS 0x1F0003u
+#define _stricmp strcasecmp
 
 // Slim reader/writer lock.
 typedef pthread_rwlock_t SRWLOCK;

@@ -615,16 +615,26 @@ which were done and on what:
 ## Detailed haptics with RenHDrum (optional)
 
 [RenHDrum](https://github.com/trzz1214/RenHDrum) plays the game's HD vibration on a DualSense (USB or Bluetooth HD
-haptics), a Switch Pro Controller (HD rumble) and an Xbox pad (four motors). The setup downloads its library from the
-[RenHDrum v0.7.2 release](https://github.com/trzz1214/RenHDrum/releases/tag/v0.7.2) next to the game with its license
-files: `renhdrum.dll` on Windows, `librenhdrum.so` on Linux (which needs glibc 2.34 or later).
+haptics), a Switch Pro Controller (HD rumble), an Xbox pad (four motors) and a Flydigi Apex 5 (two grip motors and force
+triggers). The setup downloads its library from the
+[RenHDrum v0.8.1 release](https://github.com/trzz1214/RenHDrum/releases/tag/v0.8.1) next to the game with its license
+files: `renhdrum.dll` on Windows, `librenhdrum.so` on Linux (x86-64, which needs glibc 2.35 or later).
 The installer verifies each file against its pinned SHA-256 (`installer/renhdrum.py`). A
 failed download is a warning and the game runs without it. `--renhdrum off` (the window's "Download RenHDrum" box) stops fetching it and leaves files already there alone. For a portable copy, download it from that release yourself
 and put it next to the game. The setting is also in F1 > Controls (Detailed haptics). At start-up the log has
 the line `input: RenHDrum loaded (...)`, `input: RenHDrum not used (<reason>)` or `input: RenHDrum off (...)`.
 
-- `renhdrum = auto` (`DKB_RENHDRUM`, or F1 > Controls) enables the 0.7.x bridge. Use the pinned 0.7.2 library.
-  Later 0.x versions can pass the version check, but their compatibility is unverified. A missing library or one that
+`--renhdrum-source PATH` (or `DKB_RENHDRUM_SOURCE=PATH`) takes a library you built instead of the download: PATH is the
+library or its folder, and `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` beside it are copied too. The setup window has no
+field for it: set the variable before starting the window, or use the command line. A later setup keeps the choice, takes
+a rebuilt library, and keeps the installed copy when the build is gone; `--renhdrum-source download` goes back to the
+release. A local library has no pinned hash; the setup log shows its SHA-256.
+
+- `renhdrum = auto` (`DKB_RENHDRUM`, or F1 > Controls) enables the bridge, which is the 0.8.1 one with the Flydigi Apex 5
+  support of [victoria4dx/RenHDrum](https://github.com/victoria4dx/RenHDrum/tree/flydigi-apex5). It loads any 0.x library
+  from 0.7.0 on, and each pad needs only the calls it uses; versions after 0.8.1 are unverified. The line
+  `renhdrum: renhdrum.dll 0.8.1, Flydigi Apex 5 ...` names the version and what it can do for an Apex 5: `grips and
+  triggers` (built from that branch), `grips only` (0.8.x) or `not supported` (0.7.x). A missing library or one that
   fails the version check falls back to normal rumble. The default is `renhdrum = off` because some
   third-party pads drop their connection on receiving HD packets. Restart the game to apply a change.
 - With the library loaded, the game's raw vibration values of player 1 go to RenHDrum for the pads it claims, and those
@@ -638,6 +648,13 @@ the line `input: RenHDrum loaded (...)`, `input: RenHDrum not used (<reason>)` o
   the L2/R2 adaptive triggers. `renhdrum_speaker` (`DKB_RENHDRUM_SPEAKER`, F1 > Controls > Controller > Controller
   speaker volume (DualSense); `0..100`, default `60`, live) sets the DualSense controller speaker volume for
   RenHDrum's detailed haptics; `0` mutes the speaker while keeping haptic vibration and adaptive triggers.
+- For a Flydigi Apex 5 (`37D7:2501`), look for `renhdrum: on (flydigi apex 5 20 ms, 2 motors)` and, on Windows with a
+  library from that branch, `renhdrum: flydigi apex 5 force triggers on`. The triggers go through the pad's own HID
+  interface beside SDL and Flydigi's app; without it, or with two Apex 5 pads connected, the log says why and only the
+  grips play. They follow the same settings in `renhdrum.ini` as the DualSense triggers. After a crash the last trigger
+  effect can stay in the pad until another program (such as the pad's own app) replaces it.
+- The bridge can also play a DualShock 4 and Xbox 360 pads of other makers as two-motor pads. The game keeps those on its
+  own two-motor rumble (`hd_two_motor_pad` in `runtime/input.c`), as before.
 - RenHDrum sends HD packets to any 057E:2009 pad regardless of `rumble_hd`; a third-party Switch Pro pad that drops with
   `rumble_hd = auto` will do the same here, so set `renhdrum = off`.
 - On Linux the bridge needs a DualSense or Switch Pro Controller as a `/dev/hidraw*` device (the `steam-devices`

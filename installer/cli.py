@@ -21,6 +21,7 @@ from pathlib import Path
 from . import dlss
 from . import fsr4
 from . import layout as layouts
+from . import renhdrum
 from . import state as statefile
 from . import update
 from .events import Reporter, ensure_utf8_stdio, load_catalog, render
@@ -200,6 +201,10 @@ def main(argv=None):
     ap.add_argument('--renhdrum', choices=('on', 'off'),
                     help='Bananza: off: do not fetch RenHDrum (its library, installer/renhdrum.py) and leave files already next '
                          'to the game alone; on (the default): fetch it. A later setup keeps the choice')
+    ap.add_argument('--renhdrum-source', metavar='PATH',
+                    help=f'Bananza: take RenHDrum from a local build instead of the download: {renhdrum.LIBRARY} or the '
+                         'folder it is in, with its license files (also DKB_RENHDRUM_SOURCE=PATH). A later setup keeps '
+                         'it; download: fetch the release again')
     ap.add_argument('--wide-layouts', choices=('on', 'off'),
                     help='Bananza: off: skip generating the UltraWide and 16:10 RomFS layout folders without changing existing ones; '
                          'on (the default): generate them. A later setup keeps the choice')
@@ -209,6 +214,12 @@ def main(argv=None):
     ap.add_argument('--no-update-check', action='store_true',
                     help='do not ask GitHub for a newer release (also DKB_NO_UPDATE_CHECK=1)')
     args = ap.parse_args(argv)
+    if args.renhdrum_source not in (None, 'download'):   # one from the environment only warns (bananza.py Renhdrum)
+        try:
+            renhdrum.local_files(args.renhdrum_source)
+        except renhdrum.FetchError as error:
+            ap.error(f'--renhdrum-source {error.args[0]}: {error.args[1]}')
+    args.renhdrum_source = args.renhdrum_source or os.environ.get('DKB_RENHDRUM_SOURCE')
     # Bananza's separately dumped update and add-on content, each its own option so a failure can name the file the
     # player picked (recomplauncher.json passes --update={input:update} and --dlc={input:dlc}). --update with --base or
     # --keys, for TotK or on a TotK install folder stays TotK's update NSP.

@@ -1833,23 +1833,44 @@ class Renhdrum(Step):
     """RenHDrum's library and its license files next to the game (installer/renhdrum.py), on Windows and Linux. It
     is MIT OR Apache-2.0, so nothing is asked; the game loads it only while renhdrum = auto (F1 > Controls). A failed
     download warns and setup goes on without it; the next setup tries again. --renhdrum off, recorded as
-    state['renhdrum'] = 'off' so a later setup keeps it, fetches nothing and leaves files already there untouched."""
+    state['renhdrum'] = 'off' so a later setup keeps it, fetches nothing and leaves files already there untouched.
+
+    --renhdrum-source PATH, recorded as state['renhdrum_source'], copies a local build (renhdrum.local_files) instead of
+    the download. Later setups copy it again when it changed and keep the installed copy when the build is gone; without
+    either, setup warns and downloads the pinned release. --renhdrum-source download drops the record."""
     id = 'dkb_renhdrum'
 
     def key(self, ctx):
+        if ctx.state.get('renhdrum') != 'off' and ctx.state.get('renhdrum_source'):
+            try:
+                return digest('renhdrum', 'local', [(name, sha) for _, name, _, sha in
+                                                    renhdrum.local_files(ctx.state['renhdrum_source'])])
+            except renhdrum.FetchError:
+                record = ctx.record(self.id) or {}
+                if 'local' in record:   # the build is gone: its copy stays while current() finds it whole
+                    return record['key']
         return digest('renhdrum', renhdrum.TAG, ctx.state.get('renhdrum') or 'on')
 
     def current(self, ctx, record):
         if not renhdrum_platform() or ctx.state.get('renhdrum') == 'off':
             return True
+        sizes = ({name: size for name, (size, _) in record['local'].items()} if 'local' in record else
+                 {name: size for _, name, size, _ in renhdrum.FILES})
         try:   # sizes only here; verify hashes them
             return record.get('files') is True and all(
-                (ctx.dest / name).stat().st_size == size for _, name, size, _ in renhdrum.FILES)
+                (ctx.dest / name).stat().st_size == size for name, size in sizes.items())
         except OSError:
             return False
 
     def verify(self, ctx, record):
-        return not renhdrum_platform() or ctx.state.get('renhdrum') == 'off' or renhdrum.installed(ctx.dest)
+        if not renhdrum_platform() or ctx.state.get('renhdrum') == 'off':
+            return True
+        if 'local' not in record:
+            return renhdrum.installed(ctx.dest)
+        try:
+            return all(sha256(ctx.dest / name) == sha for name, (_, sha) in record['local'].items())
+        except OSError:
+            return False
 
     def run(self, ctx):
         if not renhdrum_platform():
@@ -1861,6 +1882,16 @@ class Renhdrum(Step):
         for _, name, _, _ in renhdrum.FILES:
             ensure_plain(ctx.dest / name)
             ensure_plain(ctx.dest / (name + '.part'))
+        source = ctx.state.get('renhdrum_source')
+        if source:
+            try:
+                files = renhdrum.local_files(source)
+                renhdrum.copy(files, ctx.dest)
+                for path, name, _, sha in files:
+                    ctx.reporter.log(f'renhdrum: {name} copied from {path} (SHA-256 {sha})')
+                return {'files': True, 'local': {name: [size, sha] for _, name, size, sha in files}}
+            except renhdrum.FetchError as error:
+                ctx.reporter.warning('warn.dkb_renhdrum_source_failed', file=error.args[0], detail=error.args[1])
         total = renhdrum.total_bytes()
         ctx.reporter.progress(self.id, 'dkb_fetch', 0, total, 'bytes', force=True)
         try:
@@ -2255,6 +2286,11 @@ def main(options):
             ctx.state['renhdrum'] = 'off'
         elif choice == 'on':
             ctx.state.pop('renhdrum', None)
+        choice = getattr(options, 'renhdrum_source', None)   # a local build, recorded, or download: the release again
+        if choice == 'download':
+            ctx.state.pop('renhdrum_source', None)
+        elif choice:
+            ctx.state['renhdrum_source'] = str(Path(choice).expanduser().resolve())
         choice = getattr(options, 'wide_layouts', None)
         if choice == 'off':
             ctx.state['wide_layouts'] = 'off'

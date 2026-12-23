@@ -735,20 +735,25 @@ static void hd_speaker_sync(void) {
     if (plat_xchg32(&hd_speaker_ver, v) == v) return;
     rh_set_speaker_volume(hd_speaker_cfg());
 }
+// Since RenHDrum 0.8.0 the bridge also takes a DualShock 4 and Xbox 360 pads of other makers as two-motor pads. Those
+// keep the game's own two-motor rumble (rumble_strength, rumble_curve), as with the 0.7 bridge. A Flydigi Apex 5 (cable or
+// 2.4 GHz receiver, one USB id) is the bridge's: SDL may list it as an Xbox 360 pad, so it goes by its id.
+static int hd_two_motor_pad(SDL_Gamepad *p) {
+    SDL_GamepadType t = SDL_GetGamepadType(p);
+    uint16_t vid = SDL_GetGamepadVendor(p), pid = SDL_GetGamepadProduct(p);
+    if (vid == RENHDRUM_FLYDIGI_VID && pid == RENHDRUM_FLYDIGI_PID_APEX5) return 0;
+    return t == SDL_GAMEPAD_TYPE_PS4 || (t == SDL_GAMEPAD_TYPE_XBOX360 && vid != 0x045E);
+}
 static void hd_attach(SDL_Gamepad *p) {
     // The bridge can claim virtual Pro Controller 2 devices. Our virtual Bluetooth pads
     // already have an HD rumble transport, even before switch2_owns registers their IDs.
-    if (hd_is_loaded() && !SDL_IsJoystickVirtual(SDL_GetGamepadID(p))) rh_attach(p);
+    if (hd_is_loaded() && !SDL_IsJoystickVirtual(SDL_GetGamepadID(p)) && !hd_two_motor_pad(p)) rh_attach(p);
 }
 static void hd_detach(SDL_Gamepad *p) { if (hd_is_loaded()) rh_detach(p); }
-// Under lock: RenHDrum plays this pad's vibration (a DualSense, Switch Pro Controller or Xbox pad it claimed), so none of
-// the paths below may drive it as well.
+// Under lock: RenHDrum plays this pad's vibration (a DualSense, Switch Pro Controller, Xbox pad or Flydigi Apex 5 it
+// claimed), so none of the paths below may drive it as well. A wired DualSense is claimed once its speaker stream is open.
 static int pad_hd_claimed(void) {
-    if (!hd_is_loaded() || !pad || !rh_is_active(pad)) return 0;
-    // rh_is_active is 1 for a wired DualSense even while its speaker stream is closed, and rh_vibration plays only
-    // once the pad is claimed. Only `pad` is ever passed to rh_attach, so any claimed slot is this pad's.
-    for (int i = 0; i < 8; i++) if (rh_pad_claimed(i)) return 1;
-    return 0;
+    return hd_is_loaded() && pad && rh_is_active(pad) && rh_pad_is_claimed(pad);
 }
 #else
 static void hd_attach(SDL_Gamepad *p) { (void)p; }

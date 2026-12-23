@@ -369,6 +369,7 @@
  "step.dkb_renhdrum": "Тактильная отдача RenHDrum (небольшая загрузка с GitHub)",
  "phase.dkb_renhdrum.dkb_fetch": "Загрузка библиотеки RenHDrum из релиза на GitHub",
  "warn.dkb_renhdrum_failed": "Не удалось загрузить RenHDrum ({file}: {detail}); установка продолжится без него. Чтобы повторить попытку, запустите установку снова.",
+ "warn.dkb_renhdrum_source_failed": "Не удаётся использовать локальную библиотеку RenHDrum ({file}: {detail}); вместо неё установка загрузит выпущенную версию.",
  "warn.dkb_mod_zip_refused": "Архив мода {zip} не распакован: {detail}. Он остался в mods/; исправьте или удалите его.",
  "warn.dkb_mod_zip_exists": "Архив мода {zip} не распакован: папка mods/{folder} уже существует. Удалите папку, чтобы распаковать архив снова.",
  "info.dkb_mod_zip_unpacked": "Архив мода {zip} распакован в mods/{folder}; архив перемещён в mods/.zips/.",

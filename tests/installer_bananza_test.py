@@ -757,6 +757,63 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             self.assertEqual(len(fetched), 1)
             self.assertNotIn('renhdrum', b.statefile.load(self.dest, b.STATE))
 
+    def test_renhdrum_local_source(self):
+        # --renhdrum-source copies a local build instead of the download and is recorded: a later setup without the flag
+        # takes a rebuilt library and keeps the copy when the build is gone. With neither, setup warns and downloads;
+        # download goes back to the release.
+        fetched = []
+        lib, built = b.renhdrum.LIBRARY, self.dest.parent / 'renhdrum build'
+        head = (b'\x7fELF' if lib.endswith('.so') else b'MZ') + b' stand-in renhdrum_version '
+        built.mkdir()
+        (built / lib).write_bytes(head + b'1')
+        (built / 'LICENSE-MIT').write_bytes(b'Stand-in MIT.')
+        def fetch(folder, progress=None):
+            fetched.append(Path(folder))
+            for _, name, _, _ in b.renhdrum.FILES:
+                (Path(folder) / name).write_bytes(b'x')
+        platform = patch.object(b, 'renhdrum_platform', return_value=True)
+        platform.start()
+        self.addCleanup(platform.stop)
+        with patch.object(b.renhdrum, 'fetch', side_effect=fetch):
+            self.options.renhdrum_source = str(built)
+            self.assertEqual(self.run_install()[0], 0)
+            self.assertEqual((self.dest / lib).read_bytes(), head + b'1')
+            self.assertEqual((self.dest / 'RenHDrum-LICENSE-MIT').read_bytes(), b'Stand-in MIT.')
+            self.options.renhdrum_source = None
+            self.assertEqual(b.statefile.load(self.dest, b.STATE)['renhdrum_source'], str(built))
+            (built / lib).write_bytes(head + b'2')
+            self.assertEqual(self.run_install()[0], 0)
+            self.assertEqual((self.dest / lib).read_bytes(), head + b'2')
+            (built / lib).unlink()
+            self.options.verify = True   # the copy's hashes are checked, not the release's
+            self.assertEqual(self.run_install()[0], 0)
+            self.options.verify = False
+            self.assertEqual((self.dest / lib).read_bytes(), head + b'2')
+            self.assertEqual(fetched, [])
+            (self.dest / lib).unlink()
+            code, events = self.run_install()
+            self.assertEqual((code, fetched), (0, [self.dest]))
+            self.assertIn('warn.dkb_renhdrum_source_failed', [e.get('id') for e in events if e['type'] == 'warning'])
+            (built / lib).write_bytes(head + b'3')
+            self.assertEqual(self.run_install()[0], 0)
+            self.assertEqual((self.dest / lib).read_bytes(), head + b'3')
+            self.options.renhdrum_source = 'download'
+            self.assertEqual(self.run_install()[0], 0)
+            self.assertEqual(len(fetched), 2)
+            self.assertNotIn('renhdrum_source', b.statefile.load(self.dest, b.STATE))
+
+    def test_renhdrum_source_option(self):
+        # A wrong --renhdrum-source stops before anything is built; one from the environment is only passed on.
+        missing = str(self.dest.parent / 'no build here')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()) as out:
+            with self.assertRaises(SystemExit) as stop:
+                cli.main(['--dest', str(self.dest), '--game', 'bananza', '--renhdrum-source', missing])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn('--renhdrum-source', out.getvalue())
+        with patch.dict(b.os.environ, {'DKB_RENHDRUM_SOURCE': missing}), patch.object(b, 'main', return_value=0) as main:
+            self.assertEqual(cli.main(['--dest', str(self.dest), '--game', 'bananza', '--no-update-check']), 0)
+        self.assertEqual(main.call_args.args[0].renhdrum_source, missing)
+
     def test_renhdrum_platforms(self):
         for os_name, platform, wanted in (('nt', 'win32', True), ('posix', 'linux', True), ('posix', 'darwin', False)):
             with patch.object(b.os, 'name', os_name), patch.object(b.sys, 'platform', platform):

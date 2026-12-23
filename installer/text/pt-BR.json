@@ -369,6 +369,7 @@
  "step.dkb_renhdrum": "Vibração do controle RenHDrum (download pequeno do GitHub)",
  "phase.dkb_renhdrum.dkb_fetch": "Baixando a biblioteca do RenHDrum da versão dele no GitHub",
  "warn.dkb_renhdrum_failed": "Não foi possível baixar o RenHDrum ({file}: {detail}); a instalação continuará sem ele. Execute a instalação de novo para tentar outra vez.",
+ "warn.dkb_renhdrum_source_failed": "Não é possível usar a biblioteca local do RenHDrum ({file}: {detail}); a instalação baixará a versão publicada no lugar dela.",
  "warn.dkb_mod_zip_refused": "O zip do mod {zip} não foi descompactado: {detail}. Ele continua em mods/; corrija-o ou remova-o.",
  "warn.dkb_mod_zip_exists": "O zip do mod {zip} não foi descompactado: a pasta mods/{folder} já existe. Remova a pasta para descompactar o zip de novo.",
  "info.dkb_mod_zip_unpacked": "O zip do mod {zip} foi descompactado em mods/{folder}; o zip foi movido para mods/.zips/.",

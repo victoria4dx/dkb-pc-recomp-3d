@@ -1,9 +1,11 @@
-"""installer/renhdrum.py: RenHDrum's download, against a local HTTP server with stand-in files (no network, no real DLL).
+"""installer/renhdrum.py: RenHDrum's download, against a local HTTP server with stand-in files (no network, no real DLL),
+and its local source.
 
 The pinned table (FILES) is replaced by stand-ins pointing at the local server. Checked: fetch() puts the DLL and the
 license files in place and installed() then holds; a file whose bytes differ is refused and leaves no file and no .part
 behind; the real table is one RenHDrum release with a size and a SHA-256 on every file, the DLL and the licenses of
-MIT OR Apache-2.0 among them.
+MIT OR Apache-2.0 among them. A local build is taken from its folder or its file, with the license files beside it, and
+anything that is no RenHDrum library is refused.
 """
 import hashlib
 import http.server
@@ -88,7 +90,7 @@ class RenhdrumTest(unittest.TestCase):
         version = re.search(r'^#define RENHDRUM_VERSION (0x[0-9a-fA-F]+)$', header.read_text(encoding='utf-8'), re.MULTILINE)
         self.assertIsNotNone(version)
         major, minor, patch = map(int, renhdrum.TAG.removeprefix('v').split('.'))
-        # the vendored header is 0.7.0; the library may be any 0.7.x patch release (docs/dkb-testing.md)
+        # the library may be any patch release of the vendored header's version (docs/dkb-testing.md)
         self.assertEqual(int(version[1], 16) >> 8, major << 8 | minor)
         for url, _, size, sha in renhdrum.WINDOWS_FILES + renhdrum.LINUX_FILES:
             self.assertTrue(url.startswith('https://'))
@@ -96,6 +98,34 @@ class RenhdrumTest(unittest.TestCase):
             self.assertGreater(size, 0)
             self.assertEqual(len(sha), 64)
         self.pins.start()
+
+    def test_local_build(self):
+        lib = (b'\x7fELF' if renhdrum.LIBRARY.endswith('.so') else b'MZ') + b' stand-in renhdrum_version'
+        build, out = self.dir / 'build', self.dir / 'out'
+        build.mkdir()
+        (build / renhdrum.LIBRARY).write_bytes(lib)
+        (build / 'NOTICE').write_bytes(b'Stand-in notice.')
+        for source in (build, build / renhdrum.LIBRARY, str(build)):
+            files = renhdrum.local_files(source)
+            self.assertEqual([(path.name, name) for path, name, _, _ in files],
+                             [(renhdrum.LIBRARY, renhdrum.LIBRARY), ('NOTICE', 'RenHDrum-NOTICE')])
+            self.assertEqual(files[0][2:], (len(lib), hashlib.sha256(lib).hexdigest()))
+        renhdrum.copy(files, out)
+        self.assertEqual(sorted(p.name for p in out.iterdir()), sorted([renhdrum.LIBRARY, 'RenHDrum-NOTICE']))
+        self.assertEqual((out / renhdrum.LIBRARY).read_bytes(), lib)
+        (build / renhdrum.LIBRARY).write_bytes(lib + b' rebuilt')   # after local_files hashed it: not taken, no .part left
+        (out / renhdrum.LIBRARY).unlink()
+        with self.assertRaises(renhdrum.FetchError):
+            renhdrum.copy(files, out)
+        self.assertEqual([p.name for p in out.iterdir()], ['RenHDrum-NOTICE'])
+
+    def test_local_build_refused(self):
+        for data in (None, b'MZ some other library', b'renhdrum_version in a text file'):
+            if data is not None:
+                (self.dir / renhdrum.LIBRARY).write_bytes(data)
+            with self.assertRaises(renhdrum.FetchError) as caught:
+                renhdrum.local_files(self.dir)
+            self.assertIn(renhdrum.LIBRARY, caught.exception.args[0])
 
     def test_library_for_this_host(self):
         self.pins.stop()

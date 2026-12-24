@@ -1,0 +1,49 @@
+name: RenHDrum libraries
+
+# Builds the RenHDrum libraries this fork's setup downloads (installer/renhdrum.py) from the commit of
+# victoria4dx/RenHDrum that runtime/third_party/renhdrum/UPSTREAM_COMMIT names, and runs its tests. It only uploads
+# workflow artifacts: the files of a release are attached to it by hand, and installer/renhdrum.py pins their SHA-256.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: windows-latest, lib: renhdrum.dll, asset: renhdrum.dll }
+          - { runner: ubuntu-22.04, lib: librenhdrum.so, asset: librenhdrum-linux-x64.so }      # glibc 2.35 or later
+          - { runner: ubuntu-22.04-arm, lib: librenhdrum.so, asset: librenhdrum-linux-arm64.so }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dkb
+      - id: commit
+        run: echo "sha=$(tr -d '[:space:]' < dkb/runtime/third_party/renhdrum/UPSTREAM_COMMIT)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: victoria4dx/RenHDrum
+          ref: ${{ steps.commit.outputs.sha }}
+          path: renhdrum
+      - run: cargo test --locked
+        working-directory: renhdrum
+      - run: cargo build --release --locked
+        working-directory: renhdrum
+      - run: |
+          mkdir dist
+          cp "renhdrum/target/release/${{ matrix.lib }}" "dist/${{ matrix.asset }}"
+          sha256sum dist/*; wc -c dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/
+          if-no-files-found: error

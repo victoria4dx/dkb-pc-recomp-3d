@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Three-Dola; RenHDrum v0.8.1 plus the Flydigi Apex 5 support of its fork victoria4dx/RenHDrum
-// (8d55469), see LICENSE-MIT, LICENSE-APACHE and NOTICE in this folder
+// (18a043b), see LICENSE-MIT, LICENSE-APACHE and NOTICE in this folder
 /* renhdrum_recomp_bridge.h - Generic RenHDrum 0.8.0 bridge for static recompilations
    Supports Pro Controller (USB & BT), Switch 2 Pro Controller (USB, experimental),
    DualSense / Edge (USB HD Haptics + BT 0x36 Opus), Xbox One S (4 motors, trigger motors playing situation

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Three-Dola; RenHDrum v0.8.1 plus the Flydigi Apex 5 support of its fork victoria4dx/RenHDrum
-// (8d55469), see LICENSE-MIT, LICENSE-APACHE and NOTICE in this folder
+// (18a043b), see LICENSE-MIT, LICENSE-APACHE and NOTICE in this folder
 #ifndef RENHDRUM_H
 #define RENHDRUM_H
 

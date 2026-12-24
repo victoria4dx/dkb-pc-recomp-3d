@@ -616,9 +616,10 @@ which were done and on what:
 
 [RenHDrum](https://github.com/trzz1214/RenHDrum) plays the game's HD vibration on a DualSense (USB or Bluetooth HD
 haptics), a Switch Pro Controller (HD rumble), an Xbox pad (four motors) and a Flydigi Apex 5 (two grip motors and force
-triggers). The setup downloads its library from the
-[RenHDrum v0.8.1 release](https://github.com/trzz1214/RenHDrum/releases/tag/v0.8.1) next to the game with its license
-files: `renhdrum.dll` on Windows, `librenhdrum.so` on Linux (x86-64, which needs glibc 2.35 or later).
+triggers). The setup downloads its library, built from
+[victoria4dx/RenHDrum](https://github.com/victoria4dx/RenHDrum/tree/flydigi-apex5) by `.github/workflows/renhdrum-libs.yml`,
+from [this fork's release](https://github.com/victoria4dx/dkb-pc-recomp-3d/releases/tag/v0.7.3.1) next to the game with its license
+files: `renhdrum.dll` on Windows, `librenhdrum.so` on Linux (glibc 2.35 or later).
 The installer verifies each file against its pinned SHA-256 (`installer/renhdrum.py`). A
 failed download is a warning and the game runs without it. `--renhdrum off` (the window's "Download RenHDrum" box) stops fetching it and leaves files already there alone. For a portable copy, download it from that release yourself
 and put it next to the game. The setting is also in F1 > Controls (Detailed haptics). At start-up the log has

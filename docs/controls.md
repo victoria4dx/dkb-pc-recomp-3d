@@ -299,7 +299,8 @@ Bridges that output a ViGEm DualShock 4 (ProCon2Windows, connectyourpro as teste
 
 ## Detailed haptics (RenHDrum, Windows and Linux)
 
-The setup downloads [RenHDrum](https://github.com/trzz1214/RenHDrum)'s library (v0.8.1, pinned by SHA-256, MIT OR
+The setup downloads the library of [RenHDrum](https://github.com/trzz1214/RenHDrum) (v0.8.1 with the Flydigi Apex 5
+support of [its fork](https://github.com/victoria4dx/RenHDrum/tree/flydigi-apex5), pinned by SHA-256, MIT OR
 Apache-2.0, with its license files) next to the game: `renhdrum.dll` on Windows, `librenhdrum.so` on Linux. With it the
 game's HD vibration plays on a DualSense (USB or Bluetooth), a Switch Pro Controller, an Xbox pad and a Flydigi Apex 5
 (below) instead of the two-motor rumble. It is off by
@@ -312,10 +313,8 @@ while keeping haptic vibration and adaptive triggers. Details and the
 log lines are in [dkb-testing.md](dkb-testing.md#detailed-haptics-with-renhdrum-optional).
 
 A **Flydigi Apex 5** (USB id `37D7:2501`, on its cable or its 2.4 GHz receiver) plays the vibration on its two grip
-motors, and on Windows its force triggers follow it like the adaptive triggers of a DualSense. The triggers need a
-library built from the [flydigi-apex5 branch of victoria4dx/RenHDrum](https://github.com/victoria4dx/RenHDrum/tree/flydigi-apex5),
-which has no release yet; with the v0.8.1 library the setup downloads, only the grips play. Build it with
-`cargo build --release` and give the setup the folder with `--renhdrum-source` (see dkb-testing.md). Over Bluetooth, and
+motors, and on Windows its force triggers follow it like the adaptive triggers of a DualSense. The library the setup
+downloads can do both; with the original project's v0.8.1 library only the grips play. Over Bluetooth, and
 for other Flydigi pads, the game keeps its own rumble. With two Apex 5 pads connected the triggers stay free. A trigger
 effect set in Flydigi's own app is replaced while the game drives the triggers; apply the profile there again to get it
 back.

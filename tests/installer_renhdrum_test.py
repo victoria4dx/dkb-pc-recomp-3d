@@ -83,18 +83,21 @@ class RenhdrumTest(unittest.TestCase):
 
     def test_pinned_release(self):
         self.pins.stop()
-        licenses = ['RenHDrum-LICENSE-MIT', 'RenHDrum-LICENSE-APACHE', 'RenHDrum-NOTICE']
+        licenses = ['RenHDrum-LICENSE-MIT', 'RenHDrum-LICENSE-APACHE', 'RenHDrum-NOTICE', 'RenHDrum-LICENSE-OPUS']
         self.assertEqual([name for _, name, _, _ in renhdrum.WINDOWS_FILES], ['renhdrum.dll', *licenses])
-        self.assertEqual([name for _, name, _, _ in renhdrum.LINUX_FILES], ['librenhdrum.so', *licenses])
+        for files in (renhdrum.LINUX_FILES, renhdrum.LINUX_ARM64_FILES):
+            self.assertEqual([name for _, name, _, _ in files], ['librenhdrum.so', *licenses])
+        commit = ROOT / 'runtime/third_party/renhdrum/UPSTREAM_COMMIT'   # the library and the bridge are of one commit
+        self.assertEqual(commit.read_text(encoding='utf-8').strip(), renhdrum.COMMIT)
         header = ROOT / 'runtime/third_party/renhdrum/renhdrum.h'
         version = re.search(r'^#define RENHDRUM_VERSION (0x[0-9a-fA-F]+)$', header.read_text(encoding='utf-8'), re.MULTILINE)
         self.assertIsNotNone(version)
         major, minor, patch = map(int, renhdrum.TAG.removeprefix('v').split('.'))
         # the library may be any patch release of the vendored header's version (docs/dkb-testing.md)
         self.assertEqual(int(version[1], 16) >> 8, major << 8 | minor)
-        for url, _, size, sha in renhdrum.WINDOWS_FILES + renhdrum.LINUX_FILES:
+        for url, _, size, sha in renhdrum.WINDOWS_FILES + renhdrum.LINUX_FILES + renhdrum.LINUX_ARM64_FILES:
             self.assertTrue(url.startswith('https://'))
-            self.assertIn(renhdrum.TAG, url)
+            self.assertTrue(url.startswith((renhdrum.RELEASE, renhdrum.RAW)))
             self.assertGreater(size, 0)
             self.assertEqual(len(sha), 64)
         self.pins.start()

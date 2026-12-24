@@ -4,14 +4,13 @@ name: DKB setup zip
 # source packages DKB-Setup-<version>-linux-x86_64.tar.gz and -macos-arm64.zip (tools/make_release_posix.py), and the self-contained Linux AppImages (x86-64 and AArch64), with no game data.
 # Beside the Windows zip, make_release.py writes DKB-Launcher.exe and dkb-release.txt, the manifest the launcher updates
 # from (docs/installer.md, "Launcher and updates"); the release must carry all three under these names.
-# A manual run or a push to a tag only uploads the zips as workflow artifacts; a tag named v* also publishes them as a
-# GitHub release with the notes of .github/release-notes.md (0.x is experimental, see issue #85): v0.4.2 as the latest
+# In this fork a run is started by hand and only uploads the packages as workflow artifacts: they are tried first and then
+# published by hand, so that a release holds the files that were tested. Upstream publishes from here: there a tag named
+# v* also publishes them as a GitHub release with the notes of .github/release-notes.md (0.x is experimental, see issue #85): v0.4.2 as the latest
 # release, v0.4.2-rc1 as a pre-release, which the launcher never offers (tools/check_release.py).
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 
 # The build jobs only read the repository; only the publish job, which runs nothing but GitHub's own checkout and
 # artifact download, may write a release.

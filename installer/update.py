@@ -43,7 +43,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-REPO = 'Lucas-blip-png/dkb-pc-recomp'
+REPO = 'victoria4dx/dkb-pc-recomp-3d'   # this fork's own releases: the original's have no stereoscopic 3D
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 DOWNLOAD = f'https://github.com/{REPO}/releases/download/'
 LATEST_MANIFEST = f'https://github.com/{REPO}/releases/latest/download/dkb-release.txt'

@@ -19,6 +19,12 @@ the Kingdom* on the original Switch.
 
 As far as we know, no other static recompilation of a Switch 2 game is public.
 
+> [!NOTE]
+> **This is a fork with stereoscopic 3D** (side by side, over-under and glasses-free LeiaSR displays such as Acer
+> SpatialLabs and Samsung Odyssey 3D) and detailed haptics for the Flydigi Apex 5. Get it from
+> [this fork's releases](https://github.com/victoria4dx/dkb-pc-recomp-3d/releases/latest); the 3D settings are explained
+> in [docs/stereo-3d.md](docs/stereo-3d.md). The rest of this page is the original project's, and so are its links.
+
 > [!IMPORTANT]
 > **No game files are included, and none ever will be.** You need your own copy of *Donkey Kong Bananza*, dumped
 > from your own console. Instructions for obtaining those files will not be provided. The game itself is never

@@ -3,44 +3,51 @@ project's own GitHub release or copied from a local build: renhdrum.dll on Windo
 runtime/input.c loads it from the game's folder when renhdrum = auto (runtime/third_party/renhdrum/).
 
 RenHDrum is MIT OR Apache-2.0, so unlike installer/fsr4.py and installer/dlss.py there is no license to accept: the
-release is pinned (TAG) and so is each file's size and SHA-256, and the two license texts and the NOTICE of that tag go
-next to the library, as the licenses ask of copies. The download and hash check are installer/fsr4.py's; a failure is a
-warning and setup goes on without the library. A newer release is taken by bumping TAG and the hashes: the pin is what
-lets setup check each file. --renhdrum off (the window's checkbox) fetches nothing and leaves files already there alone.
+source is pinned (COMMIT) and so is each file's size and SHA-256, and the two license texts, the NOTICE and the license
+of the Opus codec inside the library go next to it, as the licenses ask of copies. The download and hash check are installer/fsr4.py's; a failure is a
+warning and setup goes on without the library. A newer build is taken by changing COMMIT, RELEASE and the hashes: the pin
+is what lets setup check each file. --renhdrum off (the window's checkbox) fetches nothing and leaves files already there alone.
 
-The vendored bridge is the one of victoria4dx/RenHDrum (branch flydigi-apex5), which adds the Flydigi Apex 5. That fork
-has no release yet, so the pin is upstream's: with it the Apex 5 plays the grips, and its force triggers need a library
-built from the fork. --renhdrum-source PATH (or DKB_RENHDRUM_SOURCE) takes such a build instead of the download
-(local_files, copy). When the fork publishes a release, point RELEASE, RAW and TAG at it and take its hashes.
+The vendored bridge is the one of victoria4dx/RenHDrum (branch flydigi-apex5), which adds the Flydigi Apex 5, and so are
+the libraries: .github/workflows/renhdrum-libs.yml builds them from COMMIT, and they are attached to this fork's own
+release RELEASE names. --renhdrum-source PATH (or DKB_RENHDRUM_SOURCE) takes a local build instead of the download
+(local_files, copy).
 """
 import hashlib
 import os
+import platform
 import sys
 from pathlib import Path
 
 from .fsr4 import FetchError, _get, _sha256
 
-TAG = 'v0.8.1'
-RELEASE = 'https://github.com/trzz1214/RenHDrum/releases/download/' + TAG + '/'
-RAW = 'https://raw.githubusercontent.com/trzz1214/RenHDrum/' + TAG + '/'
+TAG = 'v0.8.1'   # RenHDrum's version
+COMMIT = '18a043b0890edc1d4c26f24eb57ad4dd9e74e9e4'   # of victoria4dx/RenHDrum
+RELEASE = 'https://github.com/victoria4dx/dkb-pc-recomp-3d/releases/download/v0.7.3.1/'
+RAW = 'https://raw.githubusercontent.com/victoria4dx/RenHDrum/' + COMMIT + '/'
 # (url, name in the install folder, size, SHA-256)
 LICENSES = (
     (RAW + 'LICENSE-MIT', 'RenHDrum-LICENSE-MIT', 1067,
      'c5da914f2cab69c1719b4729f9a8af6db1dda3a721589846d3f06ec0703e9baf'),
     (RAW + 'LICENSE-APACHE', 'RenHDrum-LICENSE-APACHE', 11340,
      '484dc440af8a5875f0da8a64b127a155a9eca0c9006437e7d2bf811a84ab36af'),
-    (RAW + 'NOTICE', 'RenHDrum-NOTICE', 6179,
-     '60aaaf441287912ef8633f63ebaa5a582ac41085ef14daea0057eba0c7bacc6e'),
+    (RAW + 'NOTICE', 'RenHDrum-NOTICE', 6472,
+     'e3521631c415edd1670b5f4f4a7df9447f8300e1ed3d98a49255fcfd718cd996'),
+    (RAW + 'vendor/opus/COPYING', 'RenHDrum-LICENSE-OPUS', 1945,
+     '01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551'),
 )
-WINDOWS_FILES = ((RELEASE + 'renhdrum.dll', 'renhdrum.dll', 1051136,
-                  '269831dd5933475269638d65bce6dae48fdc38bc37a04d6e877ca209f5d5a11c'),) + LICENSES
-LINUX_FILES = ((RELEASE + 'librenhdrum-linux-x64.so', 'librenhdrum.so', 1056288,
-                '3c3e5432388762dd56e06a2a5d50fb19b374b201008c6c345d2e18f2a464be39'),) + LICENSES
-FILES = LINUX_FILES if sys.platform.startswith('linux') else WINDOWS_FILES
+WINDOWS_FILES = ((RELEASE + 'renhdrum.dll', 'renhdrum.dll', 1052672,
+                  '356940886f11ce17d88dd105b517acd669edd622d15928933ce0bb66358db70f'),) + LICENSES
+LINUX_FILES = ((RELEASE + 'librenhdrum-linux-x64.so', 'librenhdrum.so', 1058344,
+                '38cfbdc8dccc92ad4a0799d5de0644cd1ec9cd901212a07ecf7ce2f967fa106c'),) + LICENSES
+LINUX_ARM64_FILES = ((RELEASE + 'librenhdrum-linux-arm64.so', 'librenhdrum.so', 946824,
+                      '343bd3efe4adb4faefac8d8c37128231f87fe744aa19c52be368fa11bb151686'),) + LICENSES
+FILES = (WINDOWS_FILES if not sys.platform.startswith('linux') else
+         LINUX_ARM64_FILES if platform.machine().lower() in ('aarch64', 'arm64') else LINUX_FILES)
 LIBRARY = FILES[0][1]
 
-__all__ = ['FetchError', 'TAG', 'FILES', 'WINDOWS_FILES', 'LINUX_FILES', 'LIBRARY', 'total_bytes', 'installed', 'fetch',
-           'local_files', 'copy']
+__all__ = ['FetchError', 'TAG', 'COMMIT', 'FILES', 'WINDOWS_FILES', 'LINUX_FILES', 'LINUX_ARM64_FILES', 'LIBRARY',
+           'total_bytes', 'installed', 'fetch', 'local_files', 'copy']
 
 
 def total_bytes():

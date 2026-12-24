@@ -2,7 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "DKB Recomp",
-  "repo": "Lucas-blip-png/dkb-pc-recomp",
+  "repo": "victoria4dx/dkb-pc-recomp-3d",
   "inputs": [
     {
       "id": "game",

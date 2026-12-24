@@ -1849,7 +1849,7 @@ class Renhdrum(Step):
                 record = ctx.record(self.id) or {}
                 if 'local' in record:   # the build is gone: its copy stays while current() finds it whole
                     return record['key']
-        return digest('renhdrum', renhdrum.TAG, ctx.state.get('renhdrum') or 'on')
+        return digest('renhdrum', renhdrum.TAG, renhdrum.COMMIT, ctx.state.get('renhdrum') or 'on')
 
     def current(self, ctx, record):
         if not renhdrum_platform() or ctx.state.get('renhdrum') == 'off':
